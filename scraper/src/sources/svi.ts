@@ -21,6 +21,7 @@ import type { ScrapedOffer, ScrapedStore, Source } from '../types.js';
 import { FressnapfSource } from './fressnapf.js';
 import { LidlSource } from './lidl.js';
 import { ObiSource } from './obi.js';
+import { PennySource } from './penny.js';
 import { RetailersSource } from './retailers.js';
 import { ReweSource } from './rewe.js';
 import { TrinkgutSource } from './trinkgut.js';
@@ -31,6 +32,7 @@ export class SviLanciSource implements Source {
   private readonly lidl: LidlSource;
   private readonly rewe: ReweSource;
   private readonly obi: ObiSource;
+  private readonly penny: PennySource;
   private readonly fressnapf: FressnapfSource;
   private readonly trinkgut: TrinkgutSource;
 
@@ -46,6 +48,8 @@ export class SviLanciSource implements Source {
     // `browserUa` jer njihov keš sloj ne renderuje sadržaj za `kodnas-bot` UA
     // — prvi pokušaj je zato istekao na waitForSelector sa 0 artikala.
     this.obi = new ObiSource(() => this.retailers.novaStranica({ browserUa: true }));
+    // PENNY: javni JSON API, bez browsera i bez HTML-a. Vidi penny.ts.
+    this.penny = new PennySource();
     // Fressnapf ne treba browser — sve je u server HTML-u.
     this.fressnapf = new FressnapfSource();
     // Trinkgut isto: jedan HTTP zahtjev na /angebote i gotovo (Shopware,
@@ -58,6 +62,7 @@ export class SviLanciSource implements Source {
       this.retailers.listStores(plz),
       this.lidl.listStores(plz),
       this.rewe.listStores(plz),
+      this.penny.listStores(plz),
       this.obi.listStores(plz),
       this.fressnapf.listStores(plz),
       this.trinkgut.listStores(plz),
@@ -68,6 +73,7 @@ export class SviLanciSource implements Source {
   async listOffers(store: ScrapedStore, plz: string): Promise<ScrapedOffer[]> {
     if (store.slug === 'lidl') return this.lidl.listOffers();
     if (store.slug === 'rewe') return this.rewe.listOffers();
+    if (store.slug === 'penny') return this.penny.listOffers();
     if (store.slug === 'obi') return this.obi.listOffers();
     if (store.slug === 'fressnapf') return this.fressnapf.listOffers();
     if (store.slug === 'trinkgut') return this.trinkgut.listOffers();
